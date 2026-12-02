@@ -71,9 +71,9 @@ def scan(root: Path) -> dict[str, Any]:
                 personal_paths.append({"path": name, "line": line_number})
             for value in TOKEN.findall(line):
                 if (
-                    entropy(value) >= 4.7
-                    and not HEX_DIGEST.fullmatch(value)
+                    not HEX_DIGEST.fullmatch(value)
                     and not value.startswith(("http", "prism-ads"))
+                    and entropy(value) >= 4.7
                 ):
                     entropy_hits.append({"path": name, "line": line_number, "prefix": value[:8]})
     raw_or_derived = [
