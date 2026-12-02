@@ -92,14 +92,15 @@ def t1_quality(connection: duckdb.DuckDBPyConnection, path: Path) -> dict[str, A
         str(row[0]): dict(zip([*features, *binaries], row[1:], strict=True))
         for row in missing_by_treatment_rows
     }
-    invalid_binary = {
-        name: scalar(connection, f"SELECT count(*) FROM {rel} WHERE {name} NOT IN (0, 1)")
-        for name in binaries
-    }
-    nonfinite = {
-        name: scalar(connection, f"SELECT count(*) FROM {rel} WHERE NOT isfinite({name})")
-        for name in features
-    }
+    invalid_counts = [f"count(*) FILTER (WHERE {name} NOT IN (0, 1))" for name in binaries]
+    nonfinite_counts = [f"count(*) FILTER (WHERE NOT isfinite({name}))" for name in features]
+    counts = connection.execute(
+        f"SELECT {', '.join([*invalid_counts, *nonfinite_counts])} FROM {rel}"
+    ).fetchone()
+    if counts is None:
+        raise RuntimeError("T1 validity counts returned no row")
+    invalid_binary = dict(zip(binaries, counts[: len(binaries)], strict=True))
+    nonfinite = dict(zip(features, counts[len(binaries) :], strict=True))
 
     stats = connection.execute(
         "SELECT treatment, "
