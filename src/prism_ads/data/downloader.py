@@ -163,20 +163,23 @@ def validate_archive(path: Path, archive_type: str) -> dict[str, object]:
         member_names = [path.name.removesuffix(".gz")]
     elif archive_type == "zip":
         with zipfile.ZipFile(path) as archive:
-            bad_member = archive.testzip()
-            if bad_member is not None:
-                raise DownloadValidationError(f"ZIP CRC failure: {bad_member}")
-            infos = [info for info in archive.infolist() if not info.is_dir()]
-            member_names = [info.filename for info in infos]
-            uncompressed_bytes = sum(info.file_size for info in infos)
-            for info in infos:
-                if info.filename.lower().endswith(".gz"):
-                    nested_bytes = 0
-                    with archive.open(info) as compressed_member:
-                        with gzip.GzipFile(fileobj=compressed_member) as nested:
-                            while chunk := nested.read(CHUNK_BYTES):
-                                nested_bytes += len(chunk)
-                    nested_gzip_uncompressed_bytes[info.filename] = nested_bytes
+            for info in archive.infolist():
+                try:
+                    with archive.open(info) as member:
+                        if not info.is_dir() and info.filename.lower().endswith(".gz"):
+                            nested_bytes = 0
+                            with gzip.GzipFile(fileobj=member) as nested:
+                                while chunk := nested.read(CHUNK_BYTES):
+                                    nested_bytes += len(chunk)
+                            nested_gzip_uncompressed_bytes[info.filename] = nested_bytes
+                        # Consume every ZIP member to EOF to verify its outer CRC.
+                        while member.read(CHUNK_BYTES):
+                            pass
+                except zipfile.BadZipFile as error:
+                    raise DownloadValidationError(f"ZIP CRC failure: {info.filename}") from error
+                if not info.is_dir():
+                    member_names.append(info.filename)
+                    uncompressed_bytes += info.file_size
     else:
         raise DownloadValidationError(f"unknown archive type: {archive_type}")
     return {
