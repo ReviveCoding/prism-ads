@@ -4,7 +4,9 @@ import gzip
 import zipfile
 from pathlib import Path
 
-from prism_ads.data.downloader import validate_archive
+import pytest
+
+from prism_ads.data.downloader import DownloadValidationError, validate_archive
 
 
 def test_validate_gzip(tmp_path: Path) -> None:
@@ -35,9 +37,9 @@ def test_validate_nested_gzip_in_zip(tmp_path: Path) -> None:
     assert result["nested_gzip_uncompressed_bytes"] == {"sample.tsv.gz": 8}
 
 
-def test_validate_zip_reads_members_once_and_checks_both_layers(tmp_path: Path, monkeypatch) -> None:
-    import pytest
-    from prism_ads.data.downloader import DownloadValidationError
+def test_zip_reads_members_once_and_checks_both_layers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
 
     target = tmp_path / "sample.zip"
     compressed = gzip.compress(b"inner")
