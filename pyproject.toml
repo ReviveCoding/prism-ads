@@ -19,7 +19,7 @@ dependencies = [
   "pyro-ppl>=1.9,<2",
   "scikit-learn>=1.5,<2",
   "scipy>=1.14,<2",
-  "torch>=2.7,<3",
+  "torch>=2.7,<2.16",
 ]
 
 [project.optional-dependencies]
