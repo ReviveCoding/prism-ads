@@ -83,8 +83,14 @@ def extract_nested_t2(root: Path) -> Path:
     return staged
 
 
+def scratch_directory(root: Path) -> Path:
+    scratch = root / ".cache" / "prism_ads"
+    scratch.mkdir(parents=True, exist_ok=True)
+    return scratch
+
+
 def configure(connection: duckdb.DuckDBPyConnection, root: Path) -> None:
-    temp_dir = root / ".codex-tmp" / "duckdb"
+    temp_dir = scratch_directory(root) / "duckdb"
     temp_dir.mkdir(parents=True, exist_ok=True)
     connection.execute("SET threads = 8")
     connection.execute("SET memory_limit = '12GB'")

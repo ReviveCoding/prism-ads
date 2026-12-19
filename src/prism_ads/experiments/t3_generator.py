@@ -9,11 +9,12 @@ import os
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 import duckdb
 
-from prism_ads.warehouse.preprocess import configure, quote_path
+from prism_ads.warehouse.preprocess import configure, quote_path, scratch_directory
 
 REGIMES = ("R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7")
 ASSIGNMENT_SEED = 2026090401
@@ -194,6 +195,12 @@ def scalar(connection: duckdb.DuckDBPyConnection, query: str) -> Any:
 
 def run(root: Path) -> dict[str, Any]:
     root = root.resolve()
+    # An interrupted run can leave a readable intermediate from a different input.
+    with TemporaryDirectory(dir=scratch_directory(root), prefix="t3-") as work:
+        return _generate(root, Path(work) / "generated.parquet")
+
+
+def _generate(root: Path, generated: Path) -> dict[str, Any]:
     t2 = root / "data" / "validated" / "t2_attribution_roles.parquet"
     structure = root / "data" / "validated" / "t3_structure.parquet"
     observations = root / "data" / "validated" / "t3_observations.parquet"
@@ -202,7 +209,6 @@ def run(root: Path) -> dict[str, Any]:
     campaign = sealed / "t3_campaign_truth.parquet"
     segment = sealed / "t3_segment_truth.parquet"
     campaign_segment = sealed / "t3_campaign_segment_truth.parquet"
-    generated = root / ".codex-tmp" / "t3_generated.parquet"
     connection = duckdb.connect()
     try:
         configure(connection, root)
@@ -244,8 +250,6 @@ def run(root: Path) -> dict[str, Any]:
         assert bounds is not None
     finally:
         connection.close()
-    if generated.exists():
-        generated.unlink()
     for path in (individual, campaign, segment, campaign_segment):
         path.chmod(0o444)
     artifacts = {}

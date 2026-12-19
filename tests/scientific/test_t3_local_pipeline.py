@@ -3,7 +3,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import duckdb
+import pytest
 
+from prism_ads.experiments import t3_generator
 from prism_ads.experiments.t3_generator import (
     build_generated,
     build_group_truth,
@@ -14,7 +16,7 @@ from prism_ads.experiments.t3_generator import (
     relation,
     scalar,
 )
-from prism_ads.warehouse.preprocess import quote_path
+from prism_ads.warehouse.preprocess import quote_path, scratch_directory
 
 
 def t2_fixture(connection: duckdb.DuckDBPyConnection, target: Path) -> None:
@@ -64,3 +66,28 @@ def test_t3_generation_helpers_preserve_truth_boundary(tmp_path: Path) -> None:
         assert scalar(connection, f"SELECT x FROM {relation(tmp_path / 'existing.parquet')}") == 1
     finally:
         connection.close()
+
+
+def test_failed_generation_discards_only_its_own_intermediate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    scratch = scratch_directory(tmp_path)
+    saved = scratch / "t3-previous" / "generated.parquet"
+    saved.parent.mkdir()
+    saved.write_bytes(b"earlier attempt")
+    attempts: list[Path] = []
+
+    def interrupt(root: Path, generated: Path) -> None:
+        assert root == tmp_path.resolve()
+        assert not generated.exists()
+        attempts.append(generated)
+        generated.write_bytes(b"partial")
+        raise RuntimeError("interrupted")
+
+    monkeypatch.setattr(t3_generator, "_generate", interrupt)
+    for _ in range(2):
+        with pytest.raises(RuntimeError, match="interrupted"):
+            t3_generator.run(tmp_path)
+        assert not attempts[-1].parent.exists()
+    assert attempts[0].parent != attempts[1].parent
+    assert saved.read_bytes() == b"earlier attempt"
