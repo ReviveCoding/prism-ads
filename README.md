@@ -9,6 +9,10 @@ datasets. The central question was whether explicit privacy-noise modeling could
 strongest eligible privacy-aware empirical-Bayes baseline without sacrificing calibrated
 uncertainty.
 
+## Reproducing the study
+
+Start with the [runbook](RUNBOOK.md) for installation and local checks. The [registered specification](docs/MASTER_SPEC_V2.md) is the single copy of the original P00 input. Its SHA-256 is recorded in the [phase receipt](artifacts/receipts/P00.json). The [phase ledger](PHASE_LEDGER.jsonl) records subsequent decisions, including failed checks and the final baseline choice.
+
 ## Locked result at a glance
 
 | Locked endpoint or guardrail | B3 baseline | PRISM-HB | Result |
