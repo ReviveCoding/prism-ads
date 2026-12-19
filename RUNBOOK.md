@@ -49,6 +49,10 @@ $env:PYTHONHASHSEED="0"
 .\.venv\Scripts\python.exe -m mypy src tools
 ```
 
+### Pyro compatibility
+
+The Windows CPU tests passed with PyTorch 2.15.0 and Pyro 1.9.2. Pyro imports `torch.jit.script` during test collection, which fails on PyTorch 2.16.0. The package bounds preserve the tested combination. The original GPU environment remains documented above.
+
 ## 4. Full scientific reproduction
 
 Read `docs/MASTER_SPEC_V2.md`, `PROJECT_STATE.json`, the phase ledger, receipts, and active freeze
