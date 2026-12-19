@@ -61,9 +61,12 @@ turns privacy, causal, statistical, and governance evidence into a model-selecti
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-.\.venv\Scripts\python.exe -m prism_ads.pipeline verify
-.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pytest -q -k "not test_repository_controller_verifies and not test_repository_freeze_manifest"
 ```
+
+This command matches the [public CI test selection](.github/workflows/ci.yml). The two
+excluded integrity tests remain mandatory for [full verification](RUNBOOK.md#4-full-scientific-reproduction)
+in the original evidence workspace. The public snapshot omits 22 of 94 registered artifacts.
 
 This is an independent research benchmark, not Google experience, Google Ads production use, an
 Ads Data Hub implementation, or a production advertiser-lift claim. Public Criteo data is not

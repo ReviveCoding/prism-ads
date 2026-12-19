@@ -1,7 +1,7 @@
 # PRISM-Ads Reproduction Runbook
 
-This runbook separates inexpensive repository verification from the costly scientific workflow.
-The v2.2 release is closed; rerunning it reproduces evidence but does not amend the locked result.
+Use sections 1 and 3 to test the public checkout. The v2.2 study is closed. A new scientific
+run requires a separate workspace, a new freeze and a new locked run identity.
 
 ## 1. Repository setup
 
@@ -13,8 +13,6 @@ upstream Criteo data terms. Python 3.13 is intentionally unsupported.
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-.\.venv\Scripts\python.exe -m prism_ads.pipeline status
-.\.venv\Scripts\python.exe -m prism_ads.pipeline verify
 ```
 
 The recorded environment used DuckDB 1.5.5, dp-accounting 0.6.0, NumPy 2.5.2, PyArrow 23.0.1,
@@ -37,13 +35,13 @@ Raw and derived data remain local and Git-ignored. Expected source metadata and 
 
 ## 3. CPU smoke and quality checks
 
-The normal test path does not require CUDA or the full datasets. It uses deterministic local
-fixtures and mocks for downloader, DuckDB/Parquet, state, lineage, privacy, and model branches.
+The public [CI workflow](.github/workflows/ci.yml) uses local fixtures and published results.
+It excludes the two tests that require the original evidence workspace. Both remain mandatory
+for full verification in section 4.
 
 ```powershell
 $env:PYTHONHASHSEED="0"
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m coverage run --branch -m pytest -q
+.\.venv\Scripts\python.exe -m coverage run --branch -m pytest -q -k "not test_repository_controller_verifies and not test_repository_freeze_manifest"
 .\.venv\Scripts\python.exe -m coverage report --fail-under=80
 .\.venv\Scripts\python.exe -m ruff check src tests tools
 .\.venv\Scripts\python.exe -m mypy src tools
@@ -56,18 +54,35 @@ The Windows CPU tests passed with PyTorch 2.15.0 and Pyro 1.9.2. Pyro imports `t
 ## 4. Full scientific reproduction
 
 Read `docs/MASTER_SPEC_V2.md`, `PROJECT_STATE.json`, the phase ledger, receipts, and active freeze
-before any full run. Acquire data, then execute phases in order through the CLI/module commands
-recorded in receipts. Useful controller entry points are:
+before any full run. The released state is complete at P17. Keep the registered evidence intact
+and use a separate workspace for new runs.
+
+For an existing evidence workspace, inspect the state and verify the registered files:
 
 ```powershell
-.\.venv\Scripts\python.exe -m prism_ads.pipeline run --phase P03
-.\.venv\Scripts\python.exe -m prism_ads.pipeline run --resume
-.\.venv\Scripts\python.exe -m prism_ads.pipeline qualify
-.\.venv\Scripts\python.exe -m prism_ads.pipeline freeze
-.\.venv\Scripts\python.exe -m prism_ads.pipeline run-locked
-.\.venv\Scripts\python.exe -m prism_ads.pipeline analyze
-.\.venv\Scripts\python.exe -m prism_ads.pipeline report
+.\.venv\Scripts\python.exe -m prism_ads.pipeline status
+.\.venv\Scripts\python.exe -m prism_ads.pipeline verify
+.\.venv\Scripts\python.exe -m pytest -q
 ```
+
+The [controller](src/prism_ads/pipeline/controller.py) checks every path and SHA-256 in
+[`ARTIFACT_REGISTRY.json`](ARTIFACT_REGISTRY.json). The release tracks 72 of 94 registered
+files. A fresh checkout will report the other 22 as missing, including the Criteo archives,
+sealed truth and locked predictions. Downloading the two source archives alone is insufficient.
+Some published files also differ from the registered bytes. Use the original evidence for
+strict checks and investigate any mismatch. Never update the stored hashes to match a checkout.
+
+The [phase commands](src/prism_ads/pipeline/__main__.py) check readiness. A `READY` response
+does not execute a phase, and the controller rejects phases other than the one in the saved state.
+For a new reproduction, consult the registry's `generation_command` entries and check the inputs
+and outputs against each phase receipt. For example, after verifying both raw files in
+`data/raw/` against the [P03 receipt](artifacts/receipts/P03.json), P03 used
+`.\.venv\Scripts\python.exe -m prism_ads.warehouse.preprocess --root .` from the repository root
+to build the warehouse. Use a clean copy because this step writes manifests and replaces the
+DuckDB catalog.
+
+Some registry entries describe historical operations, including the P00 copy of the specification.
+The registered specification is already present at `docs/MASTER_SPEC_V2.md`.
 
 The recorded primary used an RTX 4090 Laptop GPU, PyTorch 2.14.0+cu130, 30 SVI fits, 500 posterior
 draws per fit, and 1,000 nested campaign bootstraps. Primary plus secondary GPU fitting consumed

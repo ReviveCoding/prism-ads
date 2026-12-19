@@ -24,7 +24,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-  "mypy>=1.11",
+  # Match the checker used for P11 without changing the locked source.
+  "mypy==2.4.1",
   "pytest>=8.3",
   "pytest-cov>=5.0",
   "ruff>=0.6",

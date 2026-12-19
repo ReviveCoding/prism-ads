@@ -137,9 +137,7 @@ def run(root: Path) -> dict[str, Any]:
         prism_metrics = _metrics(prism, truth, units)
         size_cut = float(np.quantile(campaign_units, 0.2))
         small_campaigns = set(np.unique(raw["campaign"])[campaign_units <= size_cut].tolist())
-        small = np.asarray(
-            [campaign in small_campaigns for campaign in raw["campaign"]], dtype=np.bool_
-        )
+        small = np.asarray([campaign in small_campaigns for campaign in raw["campaign"]])
         stability = [
             float(np.sqrt(np.mean((fits[left][0] - fits[right][0]) ** 2)))
             for left, right in ((0, 1), (0, 2), (1, 2))
