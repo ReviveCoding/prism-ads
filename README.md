@@ -1,13 +1,8 @@
 # PRISM-Ads
 
-**A governed advertising-measurement research platform for asking when privacy-aware hierarchical
-models improve incrementality decisions—and when they should not be promoted.**
+Does modeling privacy noise improve ad incrementality estimates enough to replace an empirical Bayes baseline? PRISM-Ads combines user-level differential privacy, hierarchical Bayes and multi-touch attribution to evaluate both estimation error and uncertainty on public advertising data.
 
-PRISM-Ads combines causal inference, user-level differential privacy, hierarchical Bayes,
-multi-touch attribution, and reproducible experiment governance over large public advertising
-datasets. The central question was whether explicit privacy-noise modeling could outperform the
-strongest eligible privacy-aware empirical-Bayes baseline without sacrificing calibrated
-uncertainty.
+PRISM-HB reduced weighted RMSE by 7.87% versus B3, but its nominal 95% intervals covered only 70.6% of outcomes. Coverage fell below the 80% minimum, so the study retained B3. [Decision memo](reports/EXECUTIVE_MEMO.md)
 
 ## Reproducing the study
 
